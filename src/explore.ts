@@ -19,6 +19,7 @@ export type Callbacks = {
   visit: () => void;
   foot: () => void;
   ambient: (walking: boolean, x: number, z: number, yaw: number) => void;
+  mouseLook: () => boolean;
 };
 
 export async function explore(cb: Callbacks) {
@@ -51,8 +52,10 @@ export async function explore(cb: Callbacks) {
   const loaded = new Promise<void>((resolve) => {
     manager.onLoad = () => resolve();
   });
-  manager.onProgress = (_, done, count) =>
-    (el('load').textContent = 'Opening the house…  ' + Math.round((done / count) * 100) + '%');
+  manager.onProgress = (_, done, count) => {
+    if (!interactive.hidden)
+      el('load').textContent = 'Opening the house…  ' + Math.round((done / count) * 100) + '%';
+  };
   const world = house(scene, manager);
   const witness = keeper(scene);
   let apparition = 0;
@@ -129,14 +132,20 @@ export async function explore(cb: Callbacks) {
     nearest = undefined;
     flashlight.visible = true;
     el('flash').ariaPressed = 'true';
+    stop();
     helpTime = clock + 11;
     el('controls').textContent = fine.matches
-      ? 'WASD to walk  /  Drag to look  /  E to inspect'
+      ? 'WASD or arrows to walk  /  Mouse to look  /  E to inspect'
       : 'Left thumb to walk · Drag to look · Tap a glint';
-    stop();
   }
   const stick = el('stick');
+  let turnX = 0,
+    turnY = 0;
+  function stopTurning() {
+    turnX = turnY = 0;
+  }
   function stop() {
+    stopTurning();
     held.clear();
     lookPointer = walkingPointer = -1;
     dx = dz = 0;
@@ -164,6 +173,23 @@ export async function explore(cb: Callbacks) {
     }
   });
   window.addEventListener('keyup', (e) => held.delete(e.key.toLowerCase()));
+  function look(x: number, y: number, sensitivity: number) {
+    yaw -= x * sensitivity;
+    pitch = T.MathUtils.clamp(pitch - y * sensitivity, -1.34, 1.18);
+  }
+  interactive.addEventListener('mousemove', (e) => {
+    if (!cb.mouseLook() || !cb.active() || cb.frozen() || destination) return;
+    if (!document.pointerLockElement) {
+      // When the browser declines pointer lock, keep turning at the edge
+      // of the viewport so the player can still look all the way behind.
+      const edge = (pos: number, size: number) => (pos < 10 ? -1 : pos > size - 10 ? 1 : 0);
+      turnX = edge(e.clientX, innerWidth);
+      turnY = edge(e.clientY, innerHeight);
+    }
+    look(e.movementX, e.movementY, 0.0028);
+  });
+  interactive.addEventListener('mouseleave', stopTurning);
+  document.addEventListener('pointerlockchange', stopTurning);
   function drag(e: PointerEvent) {
     if (e.pointerId === walkingPointer) {
       const bounds = stick.getBoundingClientRect();
@@ -175,17 +201,20 @@ export async function explore(cb: Callbacks) {
       (stick.firstElementChild as HTMLElement).style.transform =
         'translate(' + dx * 33 + 'px,' + dz * 33 + 'px)';
     } else if (e.pointerId === lookPointer) {
-      const s = e.pointerType === 'touch' ? 0.005 : 0.0039;
-      yaw -= (e.clientX - lookX) * s;
-      pitch -= (e.clientY - lookY) * s;
-      pitch = T.MathUtils.clamp(pitch, -1.34, 1.18);
+      look(e.clientX - lookX, e.clientY - lookY, e.pointerType === 'touch' ? 0.005 : 0.0028);
       lookX = e.clientX;
       lookY = e.clientY;
     }
   }
   interactive.addEventListener('pointerdown', (e) => {
-    if (cb.frozen() || (e.target as Element).closest('button')) return;
+    if (!cb.active() || cb.frozen() || e.button !== 0) return;
+    if (document.pointerLockElement === interactive) {
+      if (nearest && !destination) approach(nearest);
+      return;
+    }
+    if ((e.target as Element).closest('button')) return;
     destination = undefined;
+    if (e.pointerType === 'mouse') return;
     interactive.setPointerCapture(e.pointerId);
     if (e.pointerType === 'touch' && e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.47) {
       stick.hidden = false;
@@ -307,12 +336,12 @@ export async function explore(cb: Callbacks) {
     }
   }
   function move(dt: number) {
-    const key = (a: string) => Number(held.has(a));
-    const vx = dx + key('d') - key('a'),
-      vz = dz + key('s') - key('w');
+    if (!cb.mouseLook() || document.pointerLockElement || destination) stopTurning();
+    else if (turnX || turnY) look(turnX, turnY, 1.65 * dt);
+    const key = (letter: string, arrow: string) => Number(held.has(letter) || held.has(arrow));
+    const vx = dx + key('d', 'arrowright') - key('a', 'arrowleft'),
+      vz = dz + key('s', 'arrowdown') - key('w', 'arrowup');
     const scale = (1.86 * dt) / Math.max(1, Math.hypot(vx, vz));
-    yaw += (key('arrowleft') - key('arrowright')) * dt * 1.94;
-    pitch = T.MathUtils.clamp(pitch + (key('arrowup') - key('arrowdown')) * dt * 1.55, -1.34, 1.18);
     let mx = (vx * Math.cos(yaw) + vz * Math.sin(yaw)) * scale,
       mz = (vz * Math.cos(yaw) - vx * Math.sin(yaw)) * scale;
     const ox = pos.x,

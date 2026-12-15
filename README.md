@@ -8,7 +8,9 @@ Choose one of three evidence trails. Search the house, compare the records, work
 
 ## Controls
 
-Walk with **WASD** and drag to look around, or turn with the arrow keys. Click a glint or press **E** to investigate. **N** opens the notebook, **F** toggles the torch and **Esc** closes a document or pauses. On touchscreens, walk with the left thumbstick, drag to look and tap a glint. The notebook’s **Walk there** option can guide you to the next clue.
+Walk with **WASD** or the **arrow keys**. Move the mouse to look around. Aim at a glint and click or press **E** to investigate. **N** opens the notebook, **F** toggles the torch, **M** toggles sound and **Esc** closes a document or pauses. Press **Tab** to free the cursor, then click the room to resume mouse look. If the browser limits mouse movement, hold the cursor at the edge of the game to keep turning.
+
+On touchscreens, walk with the left thumbstick, drag to look and tap a glint. The notebook’s **Walk there** option can guide you to the next clue.
 
 ## The public record
 

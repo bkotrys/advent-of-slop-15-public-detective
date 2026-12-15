@@ -353,12 +353,11 @@ h1 em {
   background: radial-gradient(ellipse at center, transparent 36%, rgba(0, 5, 8, 0.26) 70%, #010305a6 105%);
 }
 #game {
-  cursor: grab;
+  isolation: isolate;
+  cursor: crosshair;
   text-shadow: 0 2px 6px black;
 }
-#game:active {
-  cursor: grabbing;
-}
+
 #location {
   position: absolute;
   top: 6%;

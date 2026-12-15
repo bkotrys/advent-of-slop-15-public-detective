@@ -22,12 +22,38 @@ el('prev').onclick = () => select(trail - 1);
 el('next').onclick = () => select(trail + 1);
 
 const sound = new Sound();
+const game = el('game');
+const intro = el('cover');
 const modal = el('modal') as HTMLDialogElement;
 const sheet = el('sheet');
 let engine: Awaited<ReturnType<typeof explore>> | undefined;
 let playing = false,
   busy = false,
   finished = false;
+let captured = false,
+  fallbackLook = false;
+
+// Pointer lock needs a user gesture. Reading a document always frees the cursor.
+async function captureMouse() {
+  if (game.hidden || modal.open || !matchMedia('(pointer: fine)').matches || document.pointerLockElement)
+    return;
+  try {
+    await game.requestPointerLock();
+  } catch {
+    // Sandboxed embeds may only permit movement inside the frame.
+    fallbackLook = !game.hidden && !modal.open;
+  }
+}
+function releaseMouse() {
+  fallbackLook = captured = false;
+  if (document.pointerLockElement === game) document.exitPointerLock();
+}
+document.addEventListener('pointerlockchange', () => {
+  const wasCaptured = captured;
+  captured = document.pointerLockElement === game;
+  if (captured && (game.hidden || modal.open)) releaseMouse();
+  else if (wasCaptured && !captured && playing && !modal.open) pause();
+});
 let seen = new Set<Find>();
 let digits = [0, 0, 0, 0],
   selected = 0;
@@ -82,6 +108,7 @@ const action = (id: string, fn: () => void) => {
 };
 const recordArt = '<div class="disc" aria-hidden="true"><i>IV</i></div>';
 function display(mode: string, tag: string, title: string, html: string, style = '', then?: () => void) {
+  releaseMouse();
   clearInterval(memory);
   type = mode;
   afterClose = then;
@@ -108,6 +135,7 @@ function closeSheet() {
   const fn = afterClose;
   afterClose = undefined;
   fn?.();
+  if (playing) void captureMouse();
 }
 modal.oncancel = (e) => {
   e.preventDefault();
@@ -123,7 +151,7 @@ modal.onclick = (e) => {
 const controls = () =>
   matchMedia('(pointer:coarse)').matches
     ? 'Use the left thumbstick to walk. Drag to look around. Tap a glint to approach it. The book icon opens your notebook.'
-    : 'Walk with WASD. Drag to look, or use the arrow keys. Click a glint or press E to approach it. N opens your notebook. F switches the torch. Esc pauses.';
+    : 'Walk with WASD or the arrow keys. Move the mouse to look around. Aim at a glint and click or press E to investigate. N opens the notebook, F toggles the torch and M toggles sound. Tab frees the cursor. Click the room to look around again. Esc pauses.';
 action('file', () => {
   display(
     'file',
@@ -148,15 +176,13 @@ action('file', () => {
 function home() {
   finished = false;
   playing = false;
+  game.hidden = true;
+  intro.hidden = false;
   afterClose = undefined;
   closeSheet();
   sound.enter(false);
   say('');
   document.body.classList.remove('playing');
-  el('game').hidden = true;
-  el('cover').hidden = false;
-  el('enter').textContent = 'Enter the house';
-  el('enter').insertAdjacentHTML('beforeend', '<svg><use href="#arrow"/></svg>');
   select(trail);
 }
 function pause() {
@@ -478,6 +504,14 @@ function inspect(id: Find) {
 
 window.addEventListener('keydown', (e) => {
   if (!playing || busy || e.altKey || e.ctrlKey || e.metaKey) return;
+  const key = e.key.toLowerCase();
+  if (!modal.open && !e.repeat) {
+    if (key === 'tab') {
+      releaseMouse();
+      say('Click the room to look around again.', 3000);
+    }
+    if (key === 'm') el('sound').click();
+  }
   if (type === 'safe') {
     if (/^\d$/.test(e.key)) {
       setWheel(selected, Number(e.key));
@@ -495,7 +529,7 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (e.repeat) return;
-  if (e.key.toLowerCase() === 'n') {
+  if (key === 'n') {
     if (type === 'notes') closeSheet();
     else if (!modal.open) notes();
   }
@@ -504,44 +538,69 @@ window.addEventListener('keydown', (e) => {
     pause();
   }
 });
+game.addEventListener('pointerdown', (event) => {
+  if (
+    playing &&
+    !modal.open &&
+    event.button === 0 &&
+    event.pointerType === 'mouse' &&
+    !(event.target as Element).closest('button')
+  )
+    void captureMouse();
+});
+
+// Prepare the room behind the title screen. Audio and pointer lock
+// both need the player's click on "Enter the house".
+async function prepareHouse() {
+  const { explore } = await import('./explore');
+  return explore({
+    visit: () => sound.tone(69, 2, 0.14),
+    active: () => playing,
+    frozen: () => modal.open,
+    mouseLook: () => captured || fallbackLook,
+    open: inspect,
+    seen: (id) => seen.has(id),
+    current: (id) => leads().includes(id),
+    safe: () => seen.has('safe'),
+    listening: () => type === 'record' && !!el('play').hidden,
+    foot: () => sound.foot(),
+    ambient: (walk, x, z, yaw) => sound.ambient(walk, x, z, yaw),
+  });
+}
+
+let prepared: ReturnType<typeof prepareHouse> | undefined = prepareHouse();
+void prepared.catch(() => {
+  prepared = undefined;
+});
+
 async function begin() {
   if (busy || playing) return;
   busy = true;
   const start = el('enter') as HTMLButtonElement;
   start.disabled = true;
+  game.hidden = false;
   el('load').textContent = 'Opening the house…';
   sound.enter(true);
+  void captureMouse();
   try {
-    if (!engine) {
-      const { explore } = await import('./explore');
-      engine = await explore({
-        visit: () => sound.tone(69, 2, 0.14),
-        active: () => playing,
-        frozen: () => modal.open,
-        open: inspect,
-        seen: (id) => seen.has(id),
-        current: (id) => leads().includes(id),
-        safe: () => seen.has('safe'),
-        listening: () => type === 'record' && !!el('play').hidden,
-        foot: () => sound.foot(),
-        ambient: (walk, x, z, yaw) => sound.ambient(walk, x, z, yaw),
-      });
-    }
+    engine ??= await (prepared ?? prepareHouse());
     seen = new Set();
     digits = [0, 0, 0, 0];
     finished = false;
     engine.reset();
     playing = true;
     document.body.classList.add('playing');
-    el('game').hidden = false;
-    el('cover').hidden = true;
+    intro.hidden = true;
     el('load').textContent = '';
     say('The book under the window. Someone’s left it open for me.');
   } catch (error) {
     console.error(error);
+    game.hidden = true;
+    releaseMouse();
     sound.enter(false);
     el('load').textContent =
       'The house could not load. Check your connection and enable WebGL 2, then try again.';
+    prepared = undefined;
   } finally {
     busy = false;
     start.disabled = false;
