@@ -2,25 +2,108 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Public detective · Day 15 of Advent of AI Slop</title>
-    <meta name="description" content="Public detective, Day 15 of Advent of AI Slop 2026." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1112" />
+    <title>The Fourth Keeper — Public detective</title>
+    <meta
+      name="description"
+      content="Walk the keeper’s house in a first-person ghost story built around the public records of the 1900 Flannan Isles disappearance."
+    />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Public detective · Day 15 of Advent of AI Slop" />
-    <meta property="og:description" content="Public detective, Day 15 of Advent of AI Slop 2026." />
+    <meta property="og:title" content="The Fourth Keeper — Public detective" />
+    <meta
+      property="og:description"
+      content="Three men vanished. Tonight a fourth name appeared in the watch book. Yours. A first-person mystery on the Flannan Isles."
+    />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <style media="(max-width: 30rem)">
-      /* Keep the starter message clear of the fixed badge. */
-      #app { margin-block-start: 2.25rem; }
-    </style>
+    <link rel="icon" href="./watch.svg" />
+    <link rel="preload" href="./art/night.jpg" as="image" />
     <script type="module" src="./src/badge.ts"></script>
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
-    <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
     <advent-badge day="15" name="Public detective"></advent-badge>
-    <main id="app"></main>
+    <svg width="0" height="0" class="icons" aria-hidden="true">
+      <symbol id="book" viewBox="0 0 24 24">
+        <path
+          d="M12 6C8 3 4 4 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-2 0-6-1-10 2v14M5 8l4 .5M5 11l4 .5M15 8.5l4-.5M15 11.5l4-.5"
+        />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 36 16"><path d="M1 8h33M27 1l7 7-7 7" /></symbol>
+      <symbol id="chevron" viewBox="0 0 14 24"><path d="M12 2L2 12l10 10" /></symbol>
+      <symbol id="ears" viewBox="0 0 24 24">
+        <path d="M2 16V12a10 10 0 0120 0v4M2 14h4v7H4c-1 0-2-1-2-2zM22 14h-4v7h2c1 0 2-1 2-2z" />
+      </symbol>
+      <symbol id="torch" viewBox="0 0 24 24"><path d="M6 3h12v5l-3 3v10H9V11L6 8zM6 7h12M12 13v3" /></symbol>
+    </svg>
+    <main>
+      <canvas id="world" aria-label="Explore the keeper’s house"></canvas>
+      <div id="game" hidden>
+        <div id="shade"></div>
+        <section id="location" class="micro"></section>
+        <div id="cross"></div>
+        <button id="inspect" hidden></button>
+        <div id="caption" role="status"></div>
+        <div id="stick" hidden><span></span></div>
+        <div id="kit">
+          <button id="journal" aria-label="Open notebook">
+            <svg><use href="#book" /></svg><span>Notebook</span><kbd>N</kbd>
+          </button>
+          <button id="flash" aria-label="Toggle flashlight">
+            <svg><use href="#torch" /></svg><kbd>F</kbd>
+          </button>
+          <button id="pause" aria-label="Pause"><i></i><i></i></button>
+        </div>
+        <div id="controls" class="micro">
+          WASD to walk &nbsp; / &nbsp; Drag to look &nbsp; / &nbsp; E to inspect
+        </div>
+      </div>
+      <section id="cover">
+        <canvas id="rain" aria-hidden="true"></canvas>
+        <div id="mast" class="micro">
+          <img src="./watch.svg" alt="" />Public detective <span></span> <b>Case № 15</b>
+        </div>
+        <div id="title">
+          <div class="date micro">Flannan Isles &nbsp;·&nbsp; 15 December 1924</div>
+          <h1>The Fourth<br /><em>Keeper</em></h1>
+          <p>
+            Three lighthouse keepers vanished. Tonight, a fourth name appeared in the watch book.
+            <em>Yours.</em>
+          </p>
+          <div class="actions">
+            <button id="enter">
+              Enter the house <svg><use href="#arrow" /></svg>
+            </button>
+            <button id="file">
+              <svg><use href="#book" /></svg> Case file
+            </button>
+          </div>
+          <div role="status" id="load"></div>
+        </div>
+        <div id="trails">
+          <button id="prev" aria-label="Previous evidence trail">
+            <svg><use href="#chevron" /></svg>
+          </button>
+          <div aria-live="polite">
+            <div class="micro" id="trail-no"></div>
+            <div id="trail-title"></div>
+          </div>
+          <button id="next" aria-label="Next evidence trail">
+            <svg><use href="#chevron" /></svg>
+          </button>
+        </div>
+        <div id="phones">
+          <svg><use href="#ears" /></svg> Headphones recommended
+        </div>
+      </section>
+      <button id="sound" class="micro" aria-label="Toggle sound">
+        <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+        ><span id="sound-name">Sound on</span>
+      </button>
+      <dialog id="modal" aria-labelledby="heading"><div id="sheet"></div></dialog>
+      <div id="grain"></div>
+    </main>
   </body>
 </html>

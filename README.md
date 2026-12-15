@@ -1,32 +1,31 @@
-# My Advent of AI Slop entry
+# The Fourth Keeper
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+[Play the game](https://bkotrys.github.io/advent-of-slop-15-public-detective/) · [Advent of AI Slop, Day 15 — Public detective](https://advent-of-slop.quesma.com/day/15/)
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+**Flannan Isles, 15 December 1924.** Detective Nell Shaw has come to her late father’s house. Three keepers disappeared here twenty-four years ago. Tonight the watch book has a fourth name.
 
-## Publishing
+Choose one of three evidence trails. Search the house, compare the records, work the safe and listen to what her father recorded. There are three possible endings on every trail. Headphones help locate sounds. The key audio clues also appear in writing.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Controls
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+Walk with **WASD** and drag to look around, or turn with the arrow keys. Click a glint or press **E** to investigate. **N** opens the notebook, **F** toggles the torch and **Esc** closes a document or pauses. On touchscreens, walk with the left thumbstick, drag to look and tap a glint. The notebook’s **Walk there** option can guide you to the next clue.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## The public record
 
-## More
+The Northern Lighthouse Board’s [Flannan Isles inquiry](https://www.nlb.org.uk/history/flannan-isles/) includes the relief ship’s telegram, Joseph Moore’s letter and Robert Muirhead’s report. The game adapts these accounts into clues. See also the [Board’s lighthouse history](https://www.nlb.org.uk/lighthouses/flannan-islands/). The cause of the disappearance remains uncertain.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+Nell, her father, the 1924 house and the haunting are fictional. The documents are paraphrases and reconstructions. The [cover](./public/art/night.jpg) and [imagined photographs](./public/art/plates.jpg) were made with OpenAI image generation for this story.
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Materials and sound
 
-```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
-pnpm build
-```
+- [Poly Haven](https://polyhaven.com/license) supplied the CC0 textures for [floorboards](https://polyhaven.com/a/old_wood_floor), [worn wood](https://polyhaven.com/a/wood_table_worn), [wallpaper](https://polyhaven.com/a/decrepit_wallpaper), [panelling](https://polyhaven.com/a/dark_paneled_wood), [plaster](https://polyhaven.com/a/damaged_plaster), [leather](https://polyhaven.com/a/brown_leather) and [brick](https://polyhaven.com/a/red_brick).
+- The CC0 Freesound recordings are [slow breathing by Artmasterrich](https://freesound.org/people/Artmasterrich/sounds/345459/), [work boots on wood by Stefan021](https://freesound.org/people/Stefan021/sounds/798870/) and [a thunderstorm at a window by Colonnades](https://freesound.org/people/Colonnades/sounds/856192/), trimmed for the rain loop.
+- The bundled fonts are [EB Garamond](https://fontsource.org/fonts/eb-garamond), [Special Elite](https://fontsource.org/fonts/special-elite) and [IBM Plex Mono](https://fontsource.org/fonts/ibm-plex-mono).
+
+## How it was made
+
+Codex using GPT-6 built the game from the [Advent template](https://github.com/QuesmaOrg/advent-of-slop-template). TypeScript constructs the rooms and objects in [Three.js](https://threejs.org/). Web Audio mixes breathing, spatial footsteps, room reflections and synthesised sounds. The game runs in the browser with WebGL 2.
+
+Day 15 token usage through local testing was approximately 171,000 uncached input tokens, 16.68 million cached input tokens and 55,000 output tokens, from the Codex session counters.
+
+Run `pnpm install`, then `pnpm dev`. Use `pnpm build` to typecheck and build. GitHub Actions publishes `dist/` to GitHub Pages on pushes to `main`.
